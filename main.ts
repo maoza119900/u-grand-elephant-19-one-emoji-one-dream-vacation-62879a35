@@ -38,12 +38,23 @@ if (ENTRY.includes("\n") || ENTRY.includes("\r")) {
 mkdirSync(outputDir, { recursive: true });
 writeFileSync(entryPath, ENTRY, "utf8");
 
-// Read back and verify byte-for-byte.
-const written = readFileSync(entryPath, "utf8");
-if (written !== ENTRY) {
-  fail("read-back mismatch: entry.txt does not match the expected text");
+// Read back and verify byte-for-byte: compare the raw bytes, not the
+// decoded string, so an encoding round-trip cannot hide a difference.
+const expectedBytes = Buffer.from(ENTRY, "utf8");
+const writtenBytes = readFileSync(entryPath);
+if (writtenBytes.length !== expectedBytes.length) {
+  fail(
+    `read-back mismatch: expected ${expectedBytes.length} bytes, got ${writtenBytes.length}`,
+  );
 }
-const bytes = Buffer.byteLength(written, "utf8");
+for (let i = 0; i < expectedBytes.length; i++) {
+  if (writtenBytes[i] !== expectedBytes[i]) {
+    fail(
+      `read-back mismatch: byte ${i} differs (expected ${expectedBytes[i]}, got ${writtenBytes[i]})`,
+    );
+  }
+}
+const bytes = writtenBytes.length;
 if (bytes !== 4) {
   fail(`expected 4 UTF-8 bytes, got ${bytes}`);
 }
